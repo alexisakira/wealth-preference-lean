@@ -90,6 +90,33 @@ lemma exists_eps_scale {γ δ : ℝ} {pγ pδ : ℝ} (hpγ : 1 < pγ) (hpδ : 1 
     (((ht δ).eventually (gt_mem_nhds hpδ)).and (Ioo_mem_nhdsGT one_pos))).exists
   exact ⟨ε, hε.1, hε.2, h1.le, h2.le⟩
 
+
+/-- `w^δ · integrand = β̂R̂ (ŵ/w)^{-δ} (ŵ^δ c(ŵ,Ẑ)^{-γ} + ψ)`. -/
+lemma Phi_eq (hP : PowerUtil M γ δ ψ) {c : ℝ → Z → ℝ} (hc : InC M c) {q : Z × ℝ × ℝ × ℝ}
+    (hq : Good q) {S : ℝ} (hS : 0 ≤ S) {w : ℝ} (hw : 0 < w) :
+    w ^ δ * M.integrand c S q = sβ q * sR q * ((nextW q S / w) ^ (-δ) *
+      (nextW q S ^ δ * c (nextW q S) (sz q) ^ (-γ) + ψ)) := by
+  have hŵ := nextW_pos hq hS
+  rw [integrand_eq hP hc hq hS]
+  have e1 : (nextW q S / w) ^ (-δ) = w ^ δ * nextW q S ^ (-δ) := by
+    rw [Real.div_rpow hŵ.le hw.le, Real.rpow_neg hw.le, div_inv_eq_mul, mul_comm]
+  have e2 : nextW q S ^ (-δ) * nextW q S ^ δ = 1 := by
+    rw [mul_comm]; exact rpow_mul_rpow_neg hŵ δ
+  rw [e1]
+  calc w ^ δ * (sβ q * sR q * (c (nextW q S) (sz q) ^ (-γ) + ψ * nextW q S ^ (-δ)))
+      = sβ q * sR q * (w ^ δ * (nextW q S ^ (-δ) * nextW q S ^ δ) * c (nextW q S) (sz q) ^ (-γ)
+        + w ^ δ * nextW q S ^ (-δ) * ψ) := by rw [e2]; ring
+    _ = _ := by ring
+
+lemma tendsto_ratio {R Y : ℝ} {c : ℝ → ℝ} (hc : Tendsto (fun w => c w / w) atTop (𝓝 0)) :
+    Tendsto (fun w => (R * (w - c w) + Y) / w) atTop (𝓝 R) := by
+  have h : Tendsto (fun w => R * (1 - c w / w) + Y / w) atTop (𝓝 (R * (1 - 0) + 0)) :=
+    ((hc.const_sub 1).const_mul R).add (tendsto_const_nhds.div_atTop tendsto_id)
+  rw [sub_zero, mul_one, add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with w hw
+  field_simp
+
 section Bounded
 
 variable (hA : Asm2i M) (hP : PowerUtil M γ δ ψ) (hψ : 0 < ψ) (hδγ : δ < γ)
@@ -323,6 +350,263 @@ theorem upc_bounded : ∃ B, ∀ w z, m ≤ w → w ^ δ * cs w z ^ (-γ) ≤ B 
         Finset.single_le_sum (f := fun z => C * vγ z * m ^ (δ - γ) + V z)
           (fun z _ => add_nonneg (mul_nonneg (mul_nonneg hC.le (hvγ0' z))
             (Real.rpow_nonneg hm.le _)) (hV0' z)) (Finset.mem_univ z)
+
+/-- **Lemma `lem:upc_ub`.** If moreover `P_z(β̂R̂ > 0) > 0` for all `z`, then
+`w^δ u'(c*(w,z)) → v*(z) = ([I - K(1-δ)]⁻¹ K(1-δ) ψ1)(z)` as `w → ∞`, and `v* > 0`. -/
+theorem lem_upc_ub (hpos : ∀ z, M.Q z {q | 0 < sβ q * sR q} ≠ 0) :
+    (∀ z, 0 < ((1 - M.Kneg δ)⁻¹ *ᵥ (M.Kneg δ *ᵥ fun _ => ψ)) z) ∧
+    ∀ z, Tendsto (fun w => w ^ δ * cs w z ^ (-γ)) atTop
+      (𝓝 (((1 - M.Kneg δ)⁻¹ *ᵥ (M.Kneg δ *ᵥ fun _ => ψ)) z)) := by
+  have hγ := hP.γ_pos
+  have hδ := hP.δ_pos
+  set K := M.Kneg δ
+  have hK0 : ∀ i j, 0 ≤ K i j := Kneg_nonneg δ
+  have hKd : GeomDecay K := geomDecay_of_specRad hsδ
+  set b : Z → ℝ := K *ᵥ fun _ => ψ
+  set vs := (1 - K)⁻¹ *ᵥ b
+  have hb0 : 0 ≤ b := fun z => mulVec_nonneg hK0 (fun _ => hψ.le) z
+  have hvsfix : K *ᵥ vs + b = vs := (lem_G_oper hKd b).1
+  -- `b > 0`, hence `v* ≥ b > 0`.
+  have hbpos : ∀ z, 0 < b z := by
+    intro z
+    have hint := integrable_mul_apply (hKδ z) (fun _ => ψ)
+    simp only [b, K, Model.Kneg]
+    rw [← integral_mul_apply_eq_mulVec z (hKδ z)]
+    have hφ0 : ∀ᵐ q ∂(M.Q z), 0 ≤ sβ q * sR q * sR q ^ (-δ) * ψ := by
+      filter_upwards [ae_good (M := M) z] with q hq
+      exact mul_nonneg (mul_nonneg (mul_nonneg hq.1 hq.2.1) (Real.rpow_nonneg hq.2.1 _)) hψ.le
+    rw [integral_pos_iff_support_of_nonneg_ae hφ0 hint]
+    refine lt_of_lt_of_le (pos_iff_ne_zero.2 (hpos z)) (measure_mono_ae ?_)
+    filter_upwards [ae_good (M := M) z] with q hq hqpos
+    have hR : 0 < sR q := by
+      rcases eq_or_lt_of_le hq.2.1 with h | h
+      · simp only [← h, mul_zero, lt_irrefl] at hqpos
+      · exact h
+    simp only [Function.mem_support]
+    exact (mul_pos (mul_pos hqpos (Real.rpow_pos_of_pos hR _)) hψ).ne'
+  have hvs0 : 0 ≤ vs := fixed_nonneg hK0 hKd hb0
+  have hvspos : ∀ z, 0 < vs z := fun z => by
+    have := congrFun hvsfix z
+    simp only [Pi.add_apply] at this
+    linarith [mulVec_nonneg hK0 hvs0 z, hbpos z]
+  refine ⟨hvspos, ?_⟩
+  -- Bounds and zero MPC.
+  obtain ⟨B₀, hB₀⟩ := upc_bounded hA hP hψ hδγ hKγ hKδ hsγ hsδ hm hY hcs hfix
+  set B := max B₀ 0
+  have hB : ∀ w z, m ≤ w → w ^ δ * cs w z ^ (-γ) ≤ B := fun w z hw => (hB₀ w z hw).trans
+    (le_max_left _ _)
+  have hB0 : 0 ≤ B := le_max_right _ _
+  set f : ℝ → Z → ℝ := fun w z => w ^ δ * cs w z ^ (-γ)
+  have hf0 : ∀ w z, 0 < w → 0 ≤ f w z := fun w z hw =>
+    mul_nonneg (Real.rpow_nonneg hw.le _) (Real.rpow_nonneg (hcs.pos w z hw).le _)
+  have hzero : ∀ z, Tendsto (fun w => cs w z / w) atTop (𝓝 0) := fun z =>
+    (thm_MPC0_i hA hP hcs hfix hδγ hψ hpos z).1
+  have hbdd : ∀ z, IsBoundedUnder (· ≤ ·) atTop (fun w => f w z) := fun z =>
+    isBoundedUnder_of_eventually_le (a := B)
+      ((eventually_ge_atTop m).mono fun w hw => hB w z hw)
+  have hbddb : ∀ z, IsBoundedUnder (· ≥ ·) atTop (fun w => f w z) := fun z =>
+    isBoundedUnder_of_eventually_ge (a := 0)
+      ((eventually_gt_atTop 0).mono fun w hw => hf0 w z hw)
+  set xbar : Z → ℝ := fun z => limsup (fun w => f w z) atTop
+  set xlow : Z → ℝ := fun z => liminf (fun w => f w z) atTop
+  have hlow0 : ∀ z, 0 ≤ xlow z := fun z =>
+    le_liminf_of_le (hbdd z).isCoboundedUnder_ge ((eventually_gt_atTop 0).mono fun w hw => hf0 w z hw)
+  have hlowbar : ∀ z, xlow z ≤ xbar z := fun z => liminf_le_limsup (hbdd z) (hbddb z)
+  have hbar0 : ∀ z, 0 ≤ xbar z := fun z => (hlow0 z).trans (hlowbar z)
+  have hbar_ev : ∀ z, ∀ θ > xbar z, ∀ᶠ w in atTop, f w z < θ := fun z θ hθ =>
+    eventually_lt_of_limsup_lt hθ (hbdd z)
+  have hlow_ev : ∀ z, ∀ θ < xlow z, ∀ᶠ w in atTop, θ < f w z := fun z θ hθ =>
+    eventually_lt_of_lt_liminf hθ (hbddb z)
+  -- The Euler equation: `ofReal (f w z) = ∫⁻ ofReal (w^δ integrand)` for large `w`.
+  set S : ℝ → Z → ℝ := fun w z => w - cs w z
+  have hS0 : ∀ w z, 0 ≤ S w z := fun w z => by simp only [S]; linarith [hcs.le w z]
+  set F : Z → ℝ → Z × ℝ × ℝ × ℝ → ℝ := fun z w q => w ^ δ * M.integrand cs (S w z) q
+  have hFm : ∀ z w, Measurable fun q => ENNReal.ofReal (F z w q) := fun z w =>
+    ENNReal.measurable_ofReal.comp (measurable_const.mul (integrand_measurable hcs.mono _))
+  have heq : ∀ z, ∀ᶠ w in atTop, ENNReal.ofReal (f w z) = ∫⁻ q, ENNReal.ofReal (F z w q) ∂(M.Q z) := by
+    intro z
+    filter_upwards [(hzero z).eventually (gt_mem_nhds one_pos), eventually_gt_atTop 0] with w h1 hw
+    have hlt : cs w z < w := by rwa [div_lt_one hw] at h1
+    have he := T_euler_interior hA hcs z hw (by rw [hfix]; exact hlt)
+    rw [hfix] at he
+    simp only [f, F]
+    rw [← hP.up_eq _ (hcs.pos w z hw), he]
+    exact ofReal_g_eq (γ := δ) hA hcs hw.le (hS0 w z) z
+  -- Pointwise behaviour of `F` along `w → ∞` when `β̂R̂ > 0`.
+  have hŵ : ∀ z {q : Z × ℝ × ℝ × ℝ}, 0 < sR q →
+      Tendsto (fun w => nextW q (S w z) / w) atTop (𝓝 (sR q)) ∧
+      Tendsto (fun w => nextW q (S w z)) atTop atTop := by
+    intro z q hR
+    have h1 : Tendsto (fun w => nextW q (S w z) / w) atTop (𝓝 (sR q)) := by
+      simpa [nextW, S] using tendsto_ratio (R := sR q) (Y := sY q) (hzero z)
+    refine ⟨h1, ?_⟩
+    refine tendsto_atTop_mono' atTop ?_ (tendsto_id.const_mul_atTop (half_pos hR))
+    filter_upwards [h1.eventually (lt_mem_nhds (half_lt_self hR)), eventually_gt_atTop 0]
+      with w hw hw0
+    rw [lt_div_iff₀ hw0] at hw
+    exact hw.le
+  have hF0 : ∀ z w {q : Z × ℝ × ℝ × ℝ}, sβ q * sR q = 0 → F z w q = 0 := fun z w q h => by
+    simp only [F, integrand, h, zero_mul, mul_zero]
+  have hβR0 : ∀ {q : Z × ℝ × ℝ × ℝ}, Good q → ¬ 0 < sβ q * sR q → sβ q * sR q = 0 :=
+    fun hq h => le_antisymm (not_lt.1 h) (mul_nonneg hq.1 hq.2.1)
+  have hRpos : ∀ {q : Z × ℝ × ℝ × ℝ}, Good q → 0 < sβ q * sR q → 0 < sR q := fun hq h =>
+    lt_of_le_of_ne hq.2.1 fun h' => by rw [← h', mul_zero] at h; exact lt_irrefl _ h
+  have hratio0 : ∀ z w {q : Z × ℝ × ℝ × ℝ}, Good q → 0 < w → 0 ≤ (nextW q (S w z) / w) ^ (-δ) :=
+    fun z w q hq hw => Real.rpow_nonneg (div_nonneg (nextW_pos hq (hS0 w z)).le hw.le) _
+  -- Pointwise `limsup` bound.
+  have hpw_up : ∀ z {q : Z × ℝ × ℝ × ℝ}, Good q →
+      ∀ θ > sβ q * sR q * sR q ^ (-δ) * (xbar (sz q) + ψ), ∀ᶠ w in atTop, F z w q < θ := by
+    intro z q hq θ hθ
+    by_cases hβR : 0 < sβ q * sR q
+    swap
+    · have h0 := hβR0 hq hβR
+      rw [h0, zero_mul, zero_mul] at hθ
+      exact Eventually.of_forall fun w => by rw [hF0 z w h0]; exact hθ
+    have hR := hRpos hq hβR
+    set H : ℝ → ℝ := fun η => sβ q * sR q * (sR q ^ (-δ) * (xbar (sz q) + η + ψ))
+    have hH : Tendsto H (𝓝[>] 0) (𝓝 (H 0)) :=
+      ((continuous_const.mul (continuous_const.mul ((continuous_const.add continuous_id).add
+        continuous_const))).tendsto 0).mono_left nhdsWithin_le_nhds
+    refine eventually_lt_of_family (f := fun w => F z w q) H
+      (fun η w => sβ q * sR q * ((nextW q (S w z) / w) ^ (-δ) * (xbar (sz q) + η + ψ))) hH
+      (Eventually.of_forall fun η =>
+        ((((hŵ z hR).1.rpow_const (Or.inl hR.ne')).mul_const _).const_mul _)) ?_ θ
+      (by simp only [H]; linarith)
+    filter_upwards [self_mem_nhdsWithin] with η hη
+    filter_upwards [(hŵ z hR).2.eventually (hbar_ev (sz q) _ (lt_add_of_pos_right _ hη)),
+      eventually_gt_atTop 0] with w h1 hw
+    simp only [F]
+    rw [Phi_eq hP hcs hq (hS0 w z) hw]
+    have h1' : nextW q (S w z) ^ δ * cs (nextW q (S w z)) (sz q) ^ (-γ) < xbar (sz q) + η := h1
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith)
+      (hratio0 z w hq hw)) hβR.le
+  -- Pointwise `liminf` bound.
+  have hpw_low : ∀ z {q : Z × ℝ × ℝ × ℝ}, Good q →
+      ∀ θ < sβ q * sR q * sR q ^ (-δ) * (xlow (sz q) + ψ), ∀ᶠ w in atTop, θ < F z w q := by
+    intro z q hq θ hθ
+    by_cases hβR : 0 < sβ q * sR q
+    swap
+    · have h0 := hβR0 hq hβR
+      rw [h0, zero_mul, zero_mul] at hθ
+      exact Eventually.of_forall fun w => by rw [hF0 z w h0]; exact hθ
+    have hR := hRpos hq hβR
+    set H : ℝ → ℝ := fun η => sβ q * sR q * (sR q ^ (-δ) * (xlow (sz q) - η + ψ))
+    have hH : Tendsto H (𝓝[>] 0) (𝓝 (H 0)) :=
+      ((continuous_const.mul (continuous_const.mul ((continuous_const.sub continuous_id).add
+        continuous_const))).tendsto 0).mono_left nhdsWithin_le_nhds
+    refine lt_eventually_of_family (f := fun w => F z w q) H
+      (fun η w => sβ q * sR q * ((nextW q (S w z) / w) ^ (-δ) * (xlow (sz q) - η + ψ))) hH
+      (Eventually.of_forall fun η =>
+        ((((hŵ z hR).1.rpow_const (Or.inl hR.ne')).mul_const _).const_mul _)) ?_ θ
+      (by simp only [H]; linarith)
+    filter_upwards [self_mem_nhdsWithin] with η hη
+    filter_upwards [(hŵ z hR).2.eventually (hlow_ev (sz q) _ (sub_lt_self _ hη)),
+      eventually_gt_atTop 0] with w h1 hw
+    simp only [F]
+    rw [Phi_eq hP hcs hq (hS0 w z) hw]
+    have h1' : xlow (sz q) - η < nextW q (S w z) ^ δ * cs (nextW q (S w z)) (sz q) ^ (-γ) := h1
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith)
+      (hratio0 z w hq hw)) hβR.le
+  -- Upper bound via reverse Fatou.
+  have hKv : ∀ (x : Z → ℝ), (∀ z, 0 ≤ x z) → ∀ z, 0 ≤ (K *ᵥ fun z' => x z' + ψ) z :=
+    fun x hx z => mulVec_nonneg hK0 (fun z' => add_nonneg (hx z') hψ.le) z
+  have hub : ∀ z, ∀ θ > (K *ᵥ fun z' => xbar z' + ψ) z, ∀ᶠ w in atTop, f w z < θ := by
+    intro z θ hθ
+    have hD := lintegral_G (γ := δ) hKδ (x := fun _ => B) (fun _ => hB0) hψ.le (1 / 2)
+      (by norm_num) z
+    have hG := lintegral_G (γ := δ) hKδ (x := xbar) hbar0 hψ.le 1 zero_le_one z
+    have hdom : ∀ᶠ w in atTop, ∀ᵐ q ∂(M.Q z), ENNReal.ofReal (F z w q) ≤
+        ENNReal.ofReal ((1 / 2 : ℝ) ^ (-δ) * (sβ q * sR q * sR q ^ (-δ) * (B + ψ))) := by
+      filter_upwards [(hzero z).eventually (gt_mem_nhds (half_pos one_pos)),
+        eventually_ge_atTop m, eventually_gt_atTop 0] with w h1 hwm hw0
+      filter_upwards [ae_good (M := M) z, hY z] with q hq hYq
+      refine ENNReal.ofReal_le_ofReal ?_
+      by_cases hβR : 0 < sβ q * sR q
+      swap
+      · rw [hF0 z w (hβR0 hq hβR), hβR0 hq hβR]; simp
+      have hR := hRpos hq hβR
+      simp only [F]
+      rw [Phi_eq hP hcs hq (hS0 w z) hw0]
+      have hcs2 : cs w z < w / 2 := by rw [div_lt_iff₀ hw0] at h1; linarith
+      have hŵge : sR q * (1 / 2) ≤ nextW q (S w z) / w := by
+        rw [le_div_iff₀ hw0]
+        simp only [nextW, S]
+        nlinarith [hq.2.2]
+      have hr : (nextW q (S w z) / w) ^ (-δ) ≤ sR q ^ (-δ) * (1 / 2 : ℝ) ^ (-δ) := by
+        rw [← Real.mul_rpow hR.le (by norm_num)]
+        exact Real.rpow_le_rpow_of_nonpos (by positivity) hŵge (by linarith)
+      have hfB : nextW q (S w z) ^ δ * cs (nextW q (S w z)) (sz q) ^ (-γ) ≤ B :=
+        hB _ _ (by have := mul_nonneg hq.2.1 (hS0 w z); simp only [nextW]; linarith)
+      have hf0' := hf0 (nextW q (S w z)) (sz q) (nextW_pos hq (hS0 w z))
+      calc sβ q * sR q * ((nextW q (S w z) / w) ^ (-δ) *
+            (nextW q (S w z) ^ δ * cs (nextW q (S w z)) (sz q) ^ (-γ) + ψ))
+          ≤ sβ q * sR q * ((sR q ^ (-δ) * (1 / 2 : ℝ) ^ (-δ)) * (B + ψ)) := by
+            refine mul_le_mul_of_nonneg_left (mul_le_mul hr (by linarith) ?_ (by positivity))
+              hβR.le
+            simp only [f] at hf0'; linarith
+        _ = _ := by ring
+    have hlt := eventually_lintegral_lt (hFm z) (by rw [hD]; exact ENNReal.ofReal_ne_top) hdom
+      (G := fun q => ENNReal.ofReal (1 ^ (-δ) * (sβ q * sR q * sR q ^ (-δ) * (xbar (sz q) + ψ))))
+      (by
+        filter_upwards [ae_good (M := M) z] with q hq
+        simp only [Real.one_rpow, one_mul]
+        exact eventually_ofReal_lt (hpw_up z hq))
+      (θ := ENNReal.ofReal θ) (by
+        rw [hG, Real.one_rpow, one_mul]
+        exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hθ, lt_of_le_of_lt (hKv xbar hbar0 z) hθ⟩)
+    filter_upwards [hlt, heq z] with w h1 h2
+    rw [← h2] at h1
+    exact (ENNReal.ofReal_lt_ofReal_iff'.1 h1).1
+  -- Lower bound via Fatou.
+  have hlb : ∀ z, ∀ θ < (K *ᵥ fun z' => xlow z' + ψ) z, ∀ᶠ w in atTop, θ < f w z := by
+    intro z θ hθ
+    by_cases hθ0 : θ < 0
+    · filter_upwards [eventually_gt_atTop 0] with w hw
+      exact lt_of_lt_of_le hθ0 (hf0 w z hw)
+    simp only [not_lt] at hθ0
+    have hG := lintegral_G (γ := δ) hKδ (x := xlow) hlow0 hψ.le 1 zero_le_one z
+    have hlt := eventually_lt_lintegral (hFm z)
+      (G := fun q => ENNReal.ofReal (1 ^ (-δ) * (sβ q * sR q * sR q ^ (-δ) * (xlow (sz q) + ψ))))
+      (by
+        filter_upwards [ae_good (M := M) z] with q hq
+        simp only [Real.one_rpow, one_mul]
+        exact ofReal_lt_eventually (hpw_low z hq))
+      (θ := ENNReal.ofReal θ) (by
+        rw [hG, Real.one_rpow, one_mul]
+        exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hθ, lt_of_le_of_lt hθ0 hθ⟩)
+    filter_upwards [hlt, heq z] with w h1 h2
+    rw [← h2] at h1
+    exact (ENNReal.ofReal_lt_ofReal_iff'.1 h1).1
+  have hsplit : ∀ x : Z → ℝ, ∀ z, (K *ᵥ fun z' => x z' + ψ) z = affine K b x z := fun x z => by
+    have : (fun z' => x z' + ψ) = x + fun _ => ψ := rfl
+    rw [this, Matrix.mulVec_add]; rfl
+  have hxbar : xbar ≤ vs := le_fixed_of_le_affine hK0 hKd fun z => by
+    rw [← hsplit]
+    exact le_of_forall_gt_imp_ge_of_dense fun θ hθ =>
+      limsup_le_of_le (hbddb z).isCoboundedUnder_le ((hub z θ hθ).mono fun w hw => hw.le)
+  have hxlow : vs ≤ xlow := fixed_le_of_affine_le hK0 hKd fun z => by
+    rw [← hsplit]
+    exact le_of_forall_lt_imp_le_of_dense fun θ hθ =>
+      le_liminf_of_le (hbdd z).isCoboundedUnder_ge ((hlb z θ hθ).mono fun w hw => hw.le)
+  intro z
+  exact tendsto_order.2 ⟨fun a ha => hlow_ev z a (lt_of_lt_of_le ha (hxlow z)),
+    fun a ha => hbar_ev z a (lt_of_le_of_lt (hxbar z) ha)⟩
+
+
+/-- **Theorem `thm:MPC0`**, second part. Under the assumptions of `lem_upc_ub`,
+`c*(w,z)/w^{δ/γ} → v*(z)^{-1/γ}` with `v* = [I - K(1-δ)]⁻¹ K(1-δ) ψ1 > 0`. -/
+theorem thm_MPC0_ii (hpos : ∀ z, M.Q z {q | 0 < sβ q * sR q} ≠ 0) (z : Z) :
+    Tendsto (fun w => cs w z / w ^ (δ / γ)) atTop
+      (𝓝 ((((1 - M.Kneg δ)⁻¹ *ᵥ (M.Kneg δ *ᵥ fun _ => ψ)) z) ^ (-γ⁻¹))) := by
+  have hγ := hP.γ_pos
+  obtain ⟨hvs, hlim⟩ := lem_upc_ub hA hP hψ hδγ hKγ hKδ hsγ hsδ hm hY hcs hfix hpos
+  refine ((hlim z).rpow_const (Or.inl (hvs z).ne')).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with w hw
+  have hc := hcs.pos w z hw
+  rw [Real.mul_rpow (Real.rpow_nonneg hw.le _) (Real.rpow_nonneg hc.le _), ← Real.rpow_mul hw.le,
+    ← Real.rpow_mul hc.le, neg_mul_neg, mul_inv_cancel₀ hγ.ne', Real.rpow_one]
+  show w ^ (δ * -γ⁻¹) * cs w z = cs w z / w ^ (δ / γ)
+  rw [mul_neg, Real.rpow_neg hw.le, div_eq_mul_inv δ γ, mul_comm δ, div_eq_mul_inv, mul_comm]
 
 end Bounded
 
