@@ -82,6 +82,22 @@ lemma isUnit_det (h : GeomDecay A) : IsUnit (1 - A).det := by
   rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hv
   exact hv.symm
 
+/-- Geometric decay survives a small scaling: `λ A` decays geometrically for `0 ≤ λ ≤ p`,
+for some `p > 1`. -/
+lemma exists_smul (h : GeomDecay A) :
+    ∃ p : ℝ, 1 < p ∧ ∀ lam : ℝ, 0 ≤ lam → lam ≤ p → GeomDecay (lam • A) := by
+  obtain ⟨C, σ, hC0, hσ0, hσ1, hC⟩ := h
+  refine ⟨2 / (1 + σ), by rw [lt_div_iff₀ (by linarith)]; linarith, fun lam hl0 hlp => ?_⟩
+  have hpσ : 2 / (1 + σ) * σ < 1 := by
+    rw [div_mul_eq_mul_div, div_lt_one (by linarith)]; linarith
+  refine ⟨C, lam * σ, hC0, mul_nonneg hl0 hσ0,
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right hlp hσ0) hpσ, fun k i => ?_⟩
+  simp only [smul_pow, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg (pow_nonneg hl0 k)]
+  rw [← Finset.mul_sum, mul_pow]
+  calc lam ^ k * ∑ j, |(A ^ k) i j| ≤ lam ^ k * (C * σ ^ k) :=
+        mul_le_mul_of_nonneg_left (hC k i) (pow_nonneg hl0 k)
+    _ = C * (lam ^ k * σ ^ k) := by ring
+
 end GeomDecay
 
 /-- The affine map `G v = A v + b`. -/
