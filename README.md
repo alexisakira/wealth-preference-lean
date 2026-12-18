@@ -1,5 +1,7 @@
 # Lean proofs for "Wealth Preferences and the Upper Tail of Consumption"
 
+[![Lean](https://github.com/alexisakira/wealth-preference-lean/actions/workflows/lean.yml/badge.svg)](https://github.com/alexisakira/wealth-preference-lean/actions/workflows/lean.yml)
+
 Machine-checked proofs (Lean 4 + Mathlib) of the results in
 
 * Qingyin Ma and Alexis Akira Toda, "[Wealth Preferences and the Upper Tail of Consumption](https://arxiv.org/abs/2509.12195)", arXiv:2509.12195.
@@ -35,6 +37,7 @@ issues found in the source.
 | `WealthPreference/PropMPC0.lean` | Zero MPC when `r(K(1-γ)) ≥ 1` (`prop:MPC0`) |
 | `WealthPreference/ConstBetaR.lean` | Spectral radius of `K(θ)` with constant `β, R` (`exmp:const_beta_R`) |
 | `WealthPreference/Bequest.lean` | Warm-glow bequests under random mortality (eq. (bequest_equivalence)) |
+| `CITATION.cff`, `LICENSE` | How to cite; Apache License 2.0 |
 | `ROADMAP.md` | Scope, status of every result, modeling choices, and issues found in the source |
 | `PaperResults.lean` | Lists each result with the Lean theorems that prove it, and checks their axioms |
 | `.github/workflows/lean.yml` | CI: builds the project and runs `PaperResults.lean` on every push |
@@ -64,3 +67,9 @@ lake env lean PaperResults.lean
 ## Dependencies
 
 * Mathlib (tag v4.35.0).
+
+## Citation and license
+
+To cite this work, please cite the paper (GitHub's "Cite this repository" button uses
+`CITATION.cff`). The code is released under the Apache License 2.0 (see `LICENSE`).
+Copyright 2026 Alexis Akira Toda.

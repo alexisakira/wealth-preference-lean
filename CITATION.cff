@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use these Lean proofs, please cite the paper below."
+title: "Lean proofs for \"Wealth Preferences and the Upper Tail of Consumption\""
+type: software
+authors:
+  - family-names: Toda
+    given-names: Alexis Akira
+repository-code: "https://github.com/alexisakira/wealth-preference-lean"
+license: Apache-2.0
+preferred-citation:
+  type: article
+  title: "Wealth Preferences and the Upper Tail of Consumption"
+  authors:
+    - family-names: Ma
+      given-names: Qingyin
+    - family-names: Toda
+      given-names: Alexis Akira
+  year: 2025
+  identifiers:
+    - type: other
+      value: "arXiv:2509.12195"
+  url: "https://arxiv.org/abs/2509.12195"
