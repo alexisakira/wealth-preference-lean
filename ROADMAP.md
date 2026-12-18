@@ -6,7 +6,7 @@ arXiv:2509.12195 (`wealth_preference_9.tex`).
 Labels below are the LaTeX labels in the paper. ✓ = formalized, with no `sorry` and only the
 standard axioms (checked by `PaperResults.lean`). ○ = planned. ✗ = not planned.
 
-**Status (Dec 18 2026): Part A done (Section 3 and the Appendix A results it uses). Part B next.**
+**Status (Dec 18 2026): Parts A and B done (Sections 3 and 4 with the Appendix A results they use). Part C next.**
 
 ## Part A. Optimality and existence (Section 3, Appendix B.1–B.2)
 
@@ -33,20 +33,49 @@ Preliminaries used by Part A (Appendix A):
 | `lem:gelfand` | ✓ | `exists_rowSum_pow_le` | From Mathlib's Gelfand formula: for `σ > r(A)`, `Σ_j |(Aᵏ)_{ij}| ≤ C σᵏ` |
 | `lem:Lphi` (i), eq. (ln_ope) with `h = 1` | ✓ | `lem_Lphi_i`, `lintegral_prod_eq` | |
 | `lem:Lphi` (ii), eq. (rK) | ○ | | Interpretation only; lowest priority |
-| `lem:G_oper` (affine fixed point, Neumann series) | ○ | | Moved to Part B, where it is used |
 | `lem:Perov-Blackwell` | ✗ | | Not needed: the contraction is proved directly (see above) |
 
-## Part B. Asymptotic MPCs (Section 4, Appendices A.3 and C) — next
+## Part B. Asymptotic MPCs (Section 4, Appendices A.3 and C)
 
-| Result | Status | Notes |
-|---|---|---|
-| `lem:mono_fpt` | ○ | Proved here only for the operators of `lem:F_iter` if the general theorem (Zhang 2013) is too long |
-| `lem:F_iter` (i), (ii) | ○ | (ii) uses Perron–Frobenius, copied from reducible-lean |
-| `lem:Tc_bd`, `lem:mpc_ub_n` | ○ | |
-| `prop:MPC0` (zero MPC when `r(K(1-γ)) ≥ 1`) | ○ | |
-| `thm:MPC0` (`δ < γ`: zero MPC, `c* = O(w^{δ/γ})`, and the limit `v*(z)^{-1/γ}`) | ○ | Main result of the paper |
-| `thm:MPC2` (`δ > γ`) | ○ | |
-| `thm:MPC1` (`δ = γ`) | ○ | |
+Power utility (`asmp:power_u`) is `PowerUtil M γ δ ψ`: `u'(c) = c^{-γ}`, `v'(w) = ψ w^{-δ}`,
+`γ, δ > 0`, `ψ ≥ 0`. `K(1-a)` is `M.Kneg a`; `IntK M a` says its entries are finite. "MPC"
+statements are about `c*(w,z)/w` as `w → ∞`.
+
+| Result | Status | Lean | Notes |
+|---|---|---|---|
+| `lem:G_oper` | ✓ | `lem_G_oper` | Stated for any `A` whose powers decay geometrically, which `r(A) < 1` gives |
+| Perron–Frobenius (existence of a positive left eigenvector) | ✓ | `exists_pos_left_eigenvector`, `specRad_le_of_pos_left_eigenvector` | Copied from reducible-lean |
+| `lem:mono_fpt` | ✗ | | Not needed (see finding 1) |
+| `lem:F_iter` (i) | ✓ | `lem_F_iter_i` | Reducible `A` allowed, as in the paper |
+| `lem:F_iter` (ii) | ✓ | `lem_F_iter_ii` | |
+| `lem:Tc_bd` (i), `δ < γ` | ✓ | `Tc_bd_zero` | Needs `ψ > 0` (finding 3) |
+| `lem:Tc_bd` (i)–(ii), `δ ≥ γ`, eq. (Tc_lim) | ✓ | `Tc_bd_ub`, `Tc_bd_lb`, `Tc_lim` | |
+| `lem:mpc_ub_n` | ✓ | `mpc_ub_n` | |
+| `prop:MPC0` | ✓ | `prop_MPC0` | Also covers `ψ = 0`, as the remark after it says |
+| `lem:upc_ub` | ✓ | `upc_bounded`, `lem_upc_ub` | Without the irreducibility hypotheses (finding 2) |
+| `thm:MPC0` | ✓ | `thm_MPC0_i`, `thm_MPC0_ii` | Second part without the irreducibility hypotheses (finding 2) |
+| `thm:MPC2` (`δ > γ`) | ✓ | `thm_MPC2` | |
+| `thm:MPC1` (`δ = γ`) | ✓ | `thm_MPC1` | |
+
+### Findings in Part B
+
+1. **`lem:F_iter` (i) without Zhang's theorem.** Uniqueness of the fixed point follows from
+   strict subhomogeneity `φ(λt) < λφ(t)` for `λ > 1`, and convergence from monotone iteration
+   squeezed between `Fⁿ 0` and `Fⁿ v₁`. Neither `lem:mono_fpt` nor Zhang (2013) is needed.
+2. **Irreducibility is not needed in `lem:upc_ub` or the second part of `thm:MPC0`.** The
+   paper's bound uses Perron–Frobenius eigenvectors of `K(1-γ)` and `K(1-δ)`. The Lean proof uses
+   the vectors `(I - M_γ)⁻¹ 1` and `(I - M_δ)⁻¹ M_δ ψ1` from `lem:G_oper` for slightly scaled-up
+   matrices `M_γ, M_δ` with spectral radius still below one, plus a comparison lemma
+   (`le_fixed_of_super`): a policy satisfying the Euler inequality on `[m, ∞)` lies below `c*`.
+   So only `r(K(1-γ)), r(K(1-δ)) < 1` is used.
+3. **`ψ > 0` is used in `lem:Tc_bd` (i) for `δ < γ`.** With `ψ = 0` the wealth term vanishes
+   and the claim fails in general. Assumption `asmp:power_u` has `ψ > 0`, so this matches the
+   paper; it matters only because Theorem `thm:MPC1` and `prop:MPC0` allow `ψ = 0`.
+4. **`lem:Tc_bd` proof.** The Lean proof reduces each bound to the Euler equation at saving
+   `(1 - a) w` and Fatou's lemma (or its reverse) along `w → ∞`. The sequences `α_n, λ_n` of the
+   paper are not needed.
+5. **Finite entries of `K(1-a)`.** Where `K(1-γ)` or `K(1-δ)` is used, finiteness of its entries
+   (`IntK`) is an explicit hypothesis, as for `K(0)` in Part A (issue 2).
 
 ## Part C. Smaller results — any time
 
@@ -84,7 +113,7 @@ Preliminaries used by Part A (Appendix A):
 6. **Utility.** The model stores `u'` and `v'` (`up`, `vp`): `u'` is continuous, positive and
    strictly decreasing on `(0, ∞)` with `u' → ∞` at `0`; `v'` is continuous, nonnegative and
    decreasing. `u, v` themselves enter only `prop:optimal`, as antiderivatives (`HasDerivAt`).
-   Part B will use the CRRA forms of eq. (CRRA).
+   Part B uses the CRRA forms of eq. (CRRA) through `PowerUtil`.
 7. **Assumption 2.** `Asm2i` is (i): `E_z β̂R̂ < ∞`, `E_z β̂R̂ u'(Ŷ) < ∞`, `E_z β̂R̂ v'(Ŷ) < ∞`
    and `r(K(1)) < 1`. `Asm2ii` is (ii): `E_z β̂ < ∞`, `E_z β̂Ŷ < ∞` and `r(K(0)) < 1`.
 

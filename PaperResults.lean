@@ -47,3 +47,19 @@ elab "#paper " label:str names:ident* : command => do
 #paper "prop:monotonew (consumption and saving increase in wealth)" prop_monotonew
 #paper "prop:monotone_Yv (comparative statics in income and wealth utility)" prop_monotone_Yv
 #paper "prop:binding (borrowing constraint binds iff)" binding_iff prop_binding
+
+/-! Appendix A: preliminaries for Section 4 -/
+#paper "lem:G_oper (affine fixed point, Neumann series)" lem_G_oper
+#paper "Perron–Frobenius (positive left eigenvector, r(A) bound)" exists_pos_left_eigenvector specRad_le_of_pos_left_eigenvector
+#paper "lem:F_iter (i)" lem_F_iter_i
+#paper "lem:F_iter (ii)" lem_F_iter_ii
+
+/-! Section 4: asymptotic MPCs (Appendix C) -/
+#paper "lem:Tc_bd (δ < γ)" Tc_bd_zero
+#paper "lem:Tc_bd (δ ≥ γ), eq. (Tc_lim)" Tc_bd_ub Tc_bd_lb Tc_lim
+#paper "lem:mpc_ub_n" mpc_ub_n
+#paper "prop:MPC0 (zero MPC when r(K(1-γ)) ≥ 1)" prop_MPC0
+#paper "lem:upc_ub" upc_bounded lem_upc_ub
+#paper "thm:MPC0 (δ < γ: zero MPC, c* = O(w^{δ/γ}), limit v*^{-1/γ})" thm_MPC0_i thm_MPC0_ii
+#paper "thm:MPC2 (δ > γ: same MPC as without wealth preferences)" thm_MPC2
+#paper "thm:MPC1 (δ = γ: MPC from the fixed point of F)" thm_MPC1
