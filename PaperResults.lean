@@ -29,6 +29,12 @@ elab "#paper " label:str names:ident* : command => do
     shown := shown.push (toString n.getId)
   logInfo m!"OK  {label.getString}: {", ".intercalate shown.toList}"
 
+/-! Section 2: the two-period economy -/
+#paper "prop:c_simple (unique solution of eq. (foc_simple), unique optimum)" prop_c_simple_opt
+#paper "prop:c_simple (i) δ < γ: zero MPC and power law" prop_c_simple_i
+#paper "prop:c_simple (ii) δ = γ: linear consumption" prop_c_simple_ii
+#paper "prop:c_simple (iii) δ > γ: limit c̄₂ > c̄₁" prop_c_simple_iii
+
 /-! Appendix A: preliminaries -/
 #paper "lem:gelfand (Gelfand's formula, row-sum form)" exists_rowSum_pow_le
 #paper "eq. (ln_ope) (with h = 1)" lintegral_prod_eq
@@ -38,6 +44,7 @@ elab "#paper " label:str names:ident* : command => do
 #paper "lem:welldef_T (Tc is well defined)" exists_unique_root T_spec
 #paper "lem:self_map (T maps 𝒞 into 𝒞)" T_mem
 #paper "lem:Perov-os (T is a contraction in the vector sense)" T_contraction T_iterate_le
+#paper "exmp:const_beta_R (r(K(θ)) = βR^θ)" specRad_L_const exmp_const_beta_R
 #paper "thm:existence (i): unique fixed point in 𝒞" thm_existence_i
 #paper "thm:existence (ii): convergence of time iteration" thm_existence_ii thm_existence_ii_rate
 #paper "prop:optimal (Euler equation + transversality ⇒ optimal)" prop_optimal
@@ -63,3 +70,6 @@ elab "#paper " label:str names:ident* : command => do
 #paper "thm:MPC0 (δ < γ: zero MPC, c* = O(w^{δ/γ}), limit v*^{-1/γ})" thm_MPC0_i thm_MPC0_ii
 #paper "thm:MPC2 (δ > γ: same MPC as without wealth preferences)" thm_MPC2
 #paper "thm:MPC1 (δ = γ: MPC from the fixed point of F)" thm_MPC1
+
+/-! Section 4: warm-glow bequests -/
+#paper "eq. (bequest_equivalence) and the overtaking order" bequest_equivalence bequest_diff bequest_overtakes_iff

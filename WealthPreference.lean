@@ -16,3 +16,6 @@ import WealthPreference.TcBound
 import WealthPreference.MPC
 import WealthPreference.UpcUb
 import WealthPreference.PropMPC0
+import WealthPreference.CSimple
+import WealthPreference.ConstBetaR
+import WealthPreference.Bequest

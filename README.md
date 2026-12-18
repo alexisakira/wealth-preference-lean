@@ -4,15 +4,17 @@ Machine-checked proofs (Lean 4 + Mathlib) of the results in
 
 * Qingyin Ma and Alexis Akira Toda, "[Wealth Preferences and the Upper Tail of Consumption](https://arxiv.org/abs/2509.12195)", arXiv:2509.12195.
 
-Work in progress. Done: Section 3 (existence, uniqueness, computability and optimality of the
+Done: Section 2 (the two-period economy, Proposition `prop:c_simple`), Section 3 (existence, uniqueness, computability and optimality of the
 optimal consumption policy, Theorem 1 and Propositions 3.1–3.4) and Section 4 (asymptotic MPCs,
-`prop:MPC0`, `thm:MPC0`, `thm:MPC1`, `thm:MPC2`) with the Appendix A results they use. `ROADMAP.md` lists the scope, the modeling choices, the status of every result, and the
+`prop:MPC0`, `thm:MPC0`, `thm:MPC1`, `thm:MPC2`) with the Appendix A results they use, Example `exmp:const_beta_R`, and the warm-glow bequest
+equivalence. Section 5 (quantitative model) is not formalized. `ROADMAP.md` lists the scope, the modeling choices, the status of every result, and the
 issues found in the source.
 
 ## Folder structure
 
 | File | Content |
 |---|---|
+| `WealthPreference/CSimple.lean` | The two-period economy (`prop:c_simple`) |
 | `WealthPreference/Spectral.lean` | Spectral radius of real matrices, Gelfand's formula in row-sum form (`lem:gelfand`) |
 | `WealthPreference/Model.lean` | The model: shocks `(Ẑ, β̂, R̂, Ŷ)`, `u'`, `v'`, matrices `K(1)`, `K(0)`, Assumption 2 |
 | `WealthPreference/Operator.lean` | Candidate space `𝒞` and time iteration operator `T` (`lem:welldef_T`, `lem:self_map`) |
@@ -31,6 +33,8 @@ issues found in the source.
 | `WealthPreference/MPC.lean` | `lem:mpc_ub_n`, Theorem `thm:MPC0` (first part), `thm:MPC1`, `thm:MPC2` |
 | `WealthPreference/UpcUb.lean` | Scaled marginal utility (`lem:upc_ub`) and the power law of Theorem `thm:MPC0` |
 | `WealthPreference/PropMPC0.lean` | Zero MPC when `r(K(1-γ)) ≥ 1` (`prop:MPC0`) |
+| `WealthPreference/ConstBetaR.lean` | Spectral radius of `K(θ)` with constant `β, R` (`exmp:const_beta_R`) |
+| `WealthPreference/Bequest.lean` | Warm-glow bequests under random mortality (eq. (bequest_equivalence)) |
 | `ROADMAP.md` | Scope, status of every result, modeling choices, and issues found in the source |
 | `PaperResults.lean` | Lists each result with the Lean theorems that prove it, and checks their axioms |
 | `.github/workflows/lean.yml` | CI: builds the project and runs `PaperResults.lean` on every push |

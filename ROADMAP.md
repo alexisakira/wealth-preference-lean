@@ -6,7 +6,7 @@ arXiv:2509.12195 (`wealth_preference_9.tex`).
 Labels below are the LaTeX labels in the paper. ✓ = formalized, with no `sorry` and only the
 standard axioms (checked by `PaperResults.lean`). ○ = planned. ✗ = not planned.
 
-**Status (Dec 18 2026): Parts A and B done (Sections 3 and 4 with the Appendix A results they use). Part C next.**
+**Status (Dec 18 2026): Parts A, B and C done. Only `lem:Lphi` (ii) (eq. (rK), an interpretation) remains open.**
 
 ## Part A. Optimality and existence (Section 3, Appendix B.1–B.2)
 
@@ -77,13 +77,19 @@ statements are about `c*(w,z)/w` as `w → ∞`.
 5. **Finite entries of `K(1-a)`.** Where `K(1-γ)` or `K(1-δ)` is used, finiteness of its entries
    (`IntK`) is an explicit hypothesis, as for `K(0)` in Part A (issue 2).
 
-## Part C. Smaller results — any time
+## Part C. Smaller results
 
-| Result | Status | Notes |
-|---|---|---|
-| `prop:c_simple` (i)–(iii), two-period model | ○ | Elementary |
-| Example `exmp:const_beta_R` (`r(K(θ)) = βR^θ` with constant `β, R`) | ○ | Links to wealth-impossibility-lean |
-| eq. (bequest_equivalence): warm-glow bequests give the same overtaking order | ○ | |
+| Result | Status | Lean | Notes |
+|---|---|---|---|
+| `prop:c_simple`, existence, uniqueness and optimality | ✓ | `prop_c_simple_opt` | The maximizer is unique among all `(c₀, c₁)` with `0 < c₀ < w`, `0 < c₁ ≤ R(w - c₀)` |
+| `prop:c_simple` (i) `δ < γ` | ✓ | `prop_c_simple_i` | |
+| `prop:c_simple` (ii) `δ = γ` | ✓ | `prop_c_simple_ii` | Also gives `c̄₁ = 1/(1 + (βR^{1-γ}(1+ψ))^{1/γ})` in closed form |
+| `prop:c_simple` (iii) `δ > γ` | ✓ | `prop_c_simple_iii` | |
+| Example `exmp:const_beta_R` | ✓ | `specRad_L_const`, `exmp_const_beta_R` | General form: if `φ = c ≥ 0` a.s., then `r(L_φ) = c` |
+| eq. (bequest_equivalence) and the overtaking order | ✓ | `bequest_equivalence`, `bequest_diff`, `bequest_overtakes_iff` | See modeling choice 8 |
+
+The asymptotic parts (i)–(iii) of `prop:c_simple` are stated for any `c(w) ∈ (0, w)` that solves
+eq. (foc_simple) for every `w > 0`; by `prop_c_simple_opt` this is the optimal policy.
 
 ## Not planned
 
@@ -116,6 +122,14 @@ statements are about `c*(w,z)/w` as `w → ∞`.
    Part B uses the CRRA forms of eq. (CRRA) through `PowerUtil`.
 7. **Assumption 2.** `Asm2i` is (i): `E_z β̂R̂ < ∞`, `E_z β̂R̂ u'(Ŷ) < ∞`, `E_z β̂R̂ v'(Ŷ) < ∞`
    and `r(K(1)) < 1`. `Asm2ii` is (ii): `E_z β̂ < ∞`, `E_z β̂Ŷ < ∞` and `r(K(0)) < 1`.
+
+8. **Bequest utility.** With survival probability `s` (the paper's `q`) and `β = s β̃`, the
+   pathwise bequest payoff of eq. (bequest_utility) is defined by its one-step recursion
+   `B_T(x) = u(c_0) + β̃_1((1-s) b(w_1) + s B_{T-1}(x_1))` (`bsum`), which unrolls to the sum in
+   the paper. The identity `B_{c,T} = V_{c,T} - v(w)` assumes that the payoff of `V_{c,T}` is
+   integrable, as in modeling choice 3.
+9. **Nonempty state space.** `exmp_const_beta_R` assumes `Z` is nonempty (for empty `Z` every
+   spectral radius is `0`).
 
 ## Issues found in the source
 
