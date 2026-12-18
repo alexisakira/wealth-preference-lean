@@ -2,19 +2,32 @@
 
 [![Lean](https://github.com/alexisakira/wealth-preference-lean/actions/workflows/lean.yml/badge.svg)](https://github.com/alexisakira/wealth-preference-lean/actions/workflows/lean.yml)
 
-Machine-checked proofs (Lean 4 + Mathlib) of the results in
+Machine-checked proofs, in [Lean 4](https://lean-lang.org/) and
+[Mathlib](https://github.com/leanprover-community/mathlib4), of the results in
 
-* Qingyin Ma and Alexis Akira Toda, "[Wealth Preferences and the Upper Tail of Consumption](https://arxiv.org/abs/2509.12195)", arXiv:2509.12195.
+* Qingyin Ma and Alexis Akira Toda, "[Wealth Preferences and the Upper Tail of
+  Consumption](https://arxiv.org/abs/2509.12195)", arXiv:2509.12195 (2025).
 
-Done: Section 2 (the two-period economy, Proposition `prop:c_simple`), Section 3 (existence, uniqueness, computability and optimality of the
-optimal consumption policy, Theorem 1 and Propositions 3.1–3.4) and Section 4 (asymptotic MPCs,
-`prop:MPC0`, `thm:MPC0`, `thm:MPC1`, `thm:MPC2`) with the Appendix A results they use, Example `exmp:const_beta_R`, and the warm-glow bequest
-equivalence. Section 5 (quantitative model) is not formalized. `ROADMAP.md` lists the scope, the modeling choices, the status of every result, and the
-issues found in the source.
+Sections 2–4 are formalized: the two-period economy (`prop:c_simple`); existence, uniqueness,
+computability and optimality of the optimal consumption policy (Theorem 1 and Propositions
+3.1–3.4); the asymptotic MPCs (`prop:MPC0`, `thm:MPC0`, `thm:MPC1`, `thm:MPC2`) with the
+Appendix A results they use; Example `exmp:const_beta_R`; and the warm-glow bequest equivalence.
+
+`PaperResults.lean` lists every formalized result, in paper order, with the Lean
+theorems that prove it, and checks that none uses `sorry` (a missing proof) or an axiom beyond
+the three standard ones of Mathlib (`propext`, `Classical.choice`, `Quot.sound`). CI runs this
+check on every push. `ROADMAP.md` lists the scope, the status of every result, the modeling choices,
+and the issues found in the source.
+
+## What Lean checks, and what it does not
+
+Lean checks that each proof is correct, given the Lean statement. It cannot check that the
+Lean statement says the same thing as the paper. To make this comparison easy, every
+assumption is spelled out in the Lean files, with comments that follow the paper's notation.
 
 ## Folder structure
 
-| File | Content |
+| Path | Content |
 |---|---|
 | `WealthPreference/CSimple.lean` | The two-period economy (`prop:c_simple`) |
 | `WealthPreference/Spectral.lean` | Spectral radius of real matrices, Gelfand's formula in row-sum form (`lem:gelfand`) |
@@ -37,39 +50,77 @@ issues found in the source.
 | `WealthPreference/PropMPC0.lean` | Zero MPC when `r(K(1-γ)) ≥ 1` (`prop:MPC0`) |
 | `WealthPreference/ConstBetaR.lean` | Spectral radius of `K(θ)` with constant `β, R` (`exmp:const_beta_R`) |
 | `WealthPreference/Bequest.lean` | Warm-glow bequests under random mortality (eq. (bequest_equivalence)) |
-| `CITATION.cff`, `LICENSE` | How to cite; Apache License 2.0 |
 | `ROADMAP.md` | Scope, status of every result, modeling choices, and issues found in the source |
-| `PaperResults.lean` | Lists each result with the Lean theorems that prove it, and checks their axioms |
+| `LICENSE` | Apache License 2.0 |
+| `PaperResults.lean` | Lists each result, in paper order, with the Lean theorems that prove it, and checks their axioms |
 | `.github/workflows/lean.yml` | CI: builds the project and runs `PaperResults.lean` on every push |
+| `CITATION.cff` | How to cite (GitHub's "Cite this repository" button) |
+| `LICENSE` | Apache License 2.0 |
 
-## How to build (Windows)
+## How to build
 
-Clone the repository into a folder outside Dropbox, for example `C:\lean\wealth-preference`:
-the build folder `.lake\` is several GB. In PowerShell:
+Build outside any synced folder (Dropbox, OneDrive): the build folder `.lake` grows to
+several GB, mostly the precompiled Mathlib.
+
+**Windows (PowerShell).**
 
 ```
-# 1. Lean version manager elan (skip if `elan --version` works)
+# 1. Git (skip if `git --version` works)
+winget install --id Git.Git -e
+
+# 2. Lean version manager elan (skip if `elan --version` works); open a new PowerShell window afterwards
 curl.exe -O --location https://elan.lean-lang.org/elan-init.ps1
 powershell -ExecutionPolicy Bypass -f elan-init.ps1
 del elan-init.ps1
 
-# 2. Clone, download compiled Mathlib, then build everything
+# 3. Clone, download compiled Mathlib, then build everything
 cd C:\lean
 git clone https://github.com/alexisakira/wealth-preference-lean wealth-preference
 cd C:\lean\wealth-preference
 lake exe cache get
 lake build
 
-# 3. Check every result, in paper order
+# 4. Check every result, in paper order
 lake env lean PaperResults.lean
 ```
+
+**macOS and Linux.**
+
+```
+curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
+# then, in a new terminal:
+git clone https://github.com/alexisakira/wealth-preference-lean
+cd wealth-preference-lean
+lake exe cache get
+lake build
+lake env lean PaperResults.lean
+```
+
+elan reads the file `lean-toolchain` and installs the right Lean version (v4.35.0) itself.
+Without `lake exe cache get`, `lake build` compiles all of Mathlib, which takes hours.
+
+The last command prints one line per result, for example
+
+```
+OK  prop:c_simple (ii) δ = γ: linear consumption: prop_c_simple_ii
+```
+
+A missing proof or a nonstandard axiom gives an error instead.
 
 ## Dependencies
 
 * Mathlib (tag v4.35.0).
 
-## Citation and license
+## Not formalized here
 
-To cite this work, please cite the paper (GitHub's "Cite this repository" button uses
-`CITATION.cff`). The code is released under the Apache License 2.0 (see `LICENSE`).
-Copyright 2026 Alexis Akira Toda.
+* Section 5 (the quantitative model, calibration and figures).
+* Part (ii) of `lem:Lphi` (eq. (rK)), an interpretation.
+
+## Citation
+
+If you use these proofs, please cite the paper. GitHub's "Cite this repository" button
+(from `CITATION.cff`) gives the reference in BibTeX and APA.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE). Copyright 2026 Alexis Akira Toda.
