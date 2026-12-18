@@ -51,7 +51,6 @@ assumption is spelled out in the Lean files, with comments that follow the paper
 | `WealthPreference/ConstBetaR.lean` | Spectral radius of `K(θ)` with constant `β, R` (`exmp:const_beta_R`) |
 | `WealthPreference/Bequest.lean` | Warm-glow bequests under random mortality (eq. (bequest_equivalence)) |
 | `ROADMAP.md` | Scope, status of every result, modeling choices, and issues found in the source |
-| `LICENSE` | Apache License 2.0 |
 | `PaperResults.lean` | Lists each result, in paper order, with the Lean theorems that prove it, and checks their axioms |
 | `.github/workflows/lean.yml` | CI: builds the project and runs `PaperResults.lean` on every push |
 | `CITATION.cff` | How to cite (GitHub's "Cite this repository" button) |
