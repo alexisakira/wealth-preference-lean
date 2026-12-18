@@ -1,4 +1,5 @@
 import WealthPreference.TcBound
+import WealthPreference.Properties
 
 /-!
 # Asymptotic marginal propensities to consume (Section 4)
@@ -402,5 +403,134 @@ theorem thm_MPC1 (hK : IntK M γ) (hspec : specRad (M.Kneg γ) < 1) :
     nlinarith [hge w hw]
 
 end MPC1
+
+/-! ### Theorem `thm:MPC2` (`δ > γ`) -/
+
+namespace Model
+
+/-- The same model with marginal utility of wealth `ψ₁ w^{-γ}`. -/
+noncomputable def withPowerVp (M : Model Z) {γ ψ₁ : ℝ} (hγ : 0 < γ) (hψ₁ : 0 ≤ ψ₁) : Model Z :=
+  { M with
+    vp := fun w => ψ₁ * w ^ (-γ)
+    vp_meas := measurable_const.mul (measurable_id.pow_const _)
+    vp_nonneg := fun x hx => mul_nonneg hψ₁ (Real.rpow_nonneg hx.le _)
+    vp_anti := fun x hx y _ hxy => mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_nonpos hx hxy (by linarith)) hψ₁
+    vp_cont := continuousOn_const.mul fun x hx =>
+      (Real.continuousAt_rpow_const x (-γ) (Or.inl (ne_of_gt hx))).continuousWithinAt }
+
+end Model
+
+section MPC2
+
+variable {cs : ℝ → Z → ℝ}
+
+lemma iterate_le_fixed (hA : Asm2i M) (hcs : InC M cs) (hfix : M.T cs = cs) {c : ℝ → Z → ℝ}
+    (hc : InC M c) (hle : ∀ w z, 0 < w → c w z ≤ cs w z) (n : ℕ) :
+    ∀ w z, 0 < w → (M.T^[n] c) w z ≤ cs w z := by
+  induction n with
+  | zero => exact hle
+  | succ n ih =>
+    intro w z _
+    rw [Function.iterate_succ_apply']
+    have := T_monotone hA (T_iterate_mem hA hc n) hcs ih w z
+    rwa [hfix] at this
+
+/-- **Theorem `thm:MPC2`.** Suppose `δ > γ`, `r(K(1-γ)) < 1`, and Assumption `asmp:RYmin`:
+`R̂ ∈ {0} ∪ [m₁, ∞)` and `Ŷ ≥ m₂` a.s. Then `F` has a unique fixed point `x₂* ∈ [1, ∞)^Z` and
+`c*(w,z)/w → x₂*(z)^{-1/γ}` for all `z`. -/
+theorem thm_MPC2 (hA : Asm2i M) (hP : PowerUtil M γ δ ψ) (hγδ : γ < δ) (hK : IntK M γ)
+    (hspec : specRad (M.Kneg γ) < 1) {m₁ m₂ : ℝ} (hm₁ : 0 < m₁) (hm₂ : 0 < m₂)
+    (hR : ∀ z, ∀ᵐ q ∂(M.Q z), sR q = 0 ∨ m₁ ≤ sR q) (hY : ∀ z, ∀ᵐ q ∂(M.Q z), m₂ ≤ sY q)
+    (hcs : InC M cs) (hfix : M.T cs = cs) :
+    ∃ xs : Z → ℝ, (∀ z, 1 ≤ xs z) ∧ M.F γ δ ψ xs = xs ∧
+      (∀ x, 0 ≤ x → M.F γ δ ψ x = x → x = xs) ∧
+      ∀ z, Tendsto (fun w => cs w z / w) atTop (𝓝 (xs z ^ (-γ⁻¹))) := by
+  have hγ := hP.γ_pos
+  have hb : 0 ≤ M.bF γ δ ψ := fun z => bF_nonneg hP.ψ_nonneg z
+  obtain ⟨xs, hxs0, hxs1, hFxs, huniq, hconv⟩ :=
+    lem_F_iter_i hγ (Kneg_nonneg γ) hb (geomDecay_of_specRad hspec)
+  refine ⟨xs, hxs1, hFxs, huniq, fun z => tendsto_of_MPCle_MPCge ?_ ?_⟩
+  · refine MPCle_of_tendsto_bound (fun n => mpc_ub_n hA hP hcs hfix hγδ.le hK n z) ?_
+    have := (tendsto_pi_nhds.1 (hconv 1 (fun _ => zero_le_one))) z
+    exact this.rpow_const (Or.inl (lt_of_lt_of_le one_pos (hxs1 z)).ne')
+  -- Lower bound. The comparison model `M₁` with `v₁(w) = ψ m₂^{γ-δ} p(w; γ)`.
+  set ψ₁ := ψ * m₂ ^ (γ - δ)
+  have hψ₁ : 0 ≤ ψ₁ := mul_nonneg hP.ψ_nonneg (Real.rpow_nonneg hm₂.le _)
+  set M₁ := M.withPowerVp hγ hψ₁
+  have hP₁ : PowerUtil M₁ γ γ ψ₁ := ⟨hγ, hγ, hψ₁, hP.up_eq, fun _ _ => rfl⟩
+  have hA₁ : Asm2i M₁ := by
+    refine ⟨hA.int_βR, hA.int_βRup, fun z => ?_, hA.spec⟩
+    refine ((hA.int_βRup z).const_mul ψ₁).congr ?_
+    filter_upwards [ae_good (M := M) z] with q hq
+    show ψ₁ * (sβ q * sR q * M.up (sY q)) = sβ q * sR q * (ψ₁ * sY q ^ (-γ))
+    rw [hP.up_eq _ hq.2.2]; ring
+  obtain ⟨c₁, hc₁, hfix₁⟩ := exists_fixedPoint hA₁
+  obtain ⟨x₁, hx₁1, hFx₁, -, hlim₁⟩ := thm_MPC1 hA₁ hP₁ hc₁ hfix₁ hK hspec
+  have hc₁M : InC M c₁ := InC.of_up_eq (M₁ := M₁) (M₂ := M) rfl hc₁
+  -- `c₁* ≤ c*` by Proposition `prop:monotone_Yv`.
+  set dup : Z × ℝ × ℝ × ℝ → Z × ℝ × ℝ × ℝ × ℝ := fun q => (q.1, q.2.1, q.2.2.1, q.2.2.2, q.2.2.2)
+  have hdup : Measurable dup :=
+    measurable_fst.prodMk ((measurable_fst.comp measurable_snd).prodMk
+      ((measurable_fst.comp (measurable_snd.comp measurable_snd)).prodMk
+        ((measurable_snd.comp (measurable_snd.comp measurable_snd)).prodMk
+          (measurable_snd.comp (measurable_snd.comp measurable_snd)))))
+  have hmap₁ : ∀ z, M₁.Q z = ((M.Q z).map dup).map proj₁ := fun z => by
+    rw [Measure.map_map measurable_proj₁ hdup]
+    exact (Measure.map_id (μ := M.Q z)).symm
+  have hmap₂ : ∀ z, M.Q z = ((M.Q z).map dup).map proj₂ := fun z => by
+    rw [Measure.map_map measurable_proj₂ hdup]
+    exact (Measure.map_id (μ := M.Q z)).symm
+  have hYν : ∀ z, ∀ᵐ x ∂((M.Q z).map dup), m₂ ≤ x.2.2.2.1 ∧ x.2.2.2.1 ≤ x.2.2.2.2 := by
+    intro z
+    have hset : MeasurableSet {x : Z × ℝ × ℝ × ℝ × ℝ | m₂ ≤ x.2.2.2.1 ∧ x.2.2.2.1 ≤ x.2.2.2.2} :=
+      (measurableSet_le measurable_const (measurable_fst.comp (measurable_snd.comp
+        (measurable_snd.comp measurable_snd)))).inter
+        (measurableSet_le (measurable_fst.comp (measurable_snd.comp (measurable_snd.comp
+          measurable_snd))) (measurable_snd.comp (measurable_snd.comp (measurable_snd.comp
+          measurable_snd))))
+    rw [ae_map_iff hdup.aemeasurable hset]
+    filter_upwards [hY z] with q hq using ⟨hq, le_rfl⟩
+  have hv : ∀ x, 0 < x → m₂ ≤ x → M.vp x ≤ M₁.vp x := by
+    intro x hx hmx
+    show M.vp x ≤ ψ₁ * x ^ (-γ)
+    rw [hP.vp_eq _ hx]
+    have h1 : x ^ (-δ) = x ^ (γ - δ) * x ^ (-γ) := by
+      rw [← Real.rpow_add hx]; ring_nf
+    have h2 : x ^ (γ - δ) ≤ m₂ ^ (γ - δ) := Real.rpow_le_rpow_of_nonpos hm₂ hmx (by linarith)
+    rw [h1]
+    have := mul_le_mul_of_nonneg_right h2 (Real.rpow_nonneg hx.le (-γ))
+    calc ψ * (x ^ (γ - δ) * x ^ (-γ)) ≤ ψ * (m₂ ^ (γ - δ) * x ^ (-γ)) :=
+          mul_le_mul_of_nonneg_left this hP.ψ_nonneg
+      _ = ψ₁ * x ^ (-γ) := by simp only [ψ₁]; ring
+  have hc₁cs : ∀ w z, 0 < w → c₁ w z ≤ cs w z :=
+    prop_monotone_Yv hA₁ hA rfl (fun z => (M.Q z).map dup) hmap₁ hmap₂ hYν hv hc₁ hfix₁ hcs hfix
+  -- `Tⁿ c₁*` has asymptotic MPC `x_n^{-1/γ}` with `x_n = Fⁿ x₁* → x₂*` (eq. (Tc_lim)).
+  have hx₁F : M.F γ δ ψ = Fmap γ (M.Kneg γ) (M.bF γ δ ψ) := rfl
+  have hiter : ∀ n z, Tendsto (fun w => (M.T^[n] c₁) w z / w) atTop
+      (𝓝 (((M.F γ δ ψ)^[n] x₁) z ^ (-γ⁻¹))) := by
+    intro n
+    induction n with
+    | zero => exact hlim₁
+    | succ n ih =>
+      intro z
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+      have hpos : ∀ z, 0 < ((M.F γ δ ψ)^[n] x₁) z := fun z => by
+        cases n with
+        | zero => exact lt_of_lt_of_le one_pos (hx₁1 z)
+        | succ k =>
+          rw [Function.iterate_succ_apply']
+          exact lt_of_lt_of_le one_pos (one_le_Fmap hγ (Kneg_nonneg γ) hb _
+            (iterate_Fmap_nonneg hγ (Kneg_nonneg γ) hb
+              (fun z => le_trans zero_le_one (hx₁1 z)) k) z)
+      exact Tc_lim hA hP (T_iterate_mem hA hc₁M n) hγδ.le hK hm₁ hR hpos ih z
+  have hge : ∀ n, MPCge cs z (((M.F γ δ ψ)^[n] x₁) z ^ (-γ⁻¹)) := fun n =>
+    (MPCge_of_tendsto (hiter n z)).mono fun w hw =>
+      iterate_le_fixed hA hcs hfix hc₁M hc₁cs n w z hw
+  refine MPCge_of_tendsto_bound hge ?_
+  have := (tendsto_pi_nhds.1 (hconv x₁ (fun z => le_trans zero_le_one (hx₁1 z)))) z
+  exact this.rpow_const (Or.inl (lt_of_lt_of_le one_pos (hxs1 z)).ne')
+
+end MPC2
 
 end WealthPreference
