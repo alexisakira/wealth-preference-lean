@@ -29,4 +29,21 @@ elab "#paper " label:str names:ident* : command => do
     shown := shown.push (toString n.getId)
   logInfo m!"OK  {label.getString}: {", ".intercalate shown.toList}"
 
-/-! No results formalized yet: see `ROADMAP.md` for the planned scope. -/
+/-! Appendix A: preliminaries -/
+#paper "lem:gelfand (Gelfand's formula, row-sum form)" exists_rowSum_pow_le
+#paper "eq. (ln_ope) (with h = 1)" lintegral_prod_eq
+#paper "lem:Lphi (i)" lem_Lphi_i
+
+/-! Section 3: existence, uniqueness and optimality -/
+#paper "lem:welldef_T (Tc is well defined)" exists_unique_root T_spec
+#paper "lem:self_map (T maps 𝒞 into 𝒞)" T_mem
+#paper "lem:Perov-os (T is a contraction in the vector sense)" T_contraction T_iterate_le
+#paper "thm:existence (i): unique fixed point in 𝒞" thm_existence_i
+#paper "thm:existence (ii): convergence of time iteration" thm_existence_ii thm_existence_ii_rate
+#paper "prop:optimal (Euler equation + transversality ⇒ optimal)" prop_optimal
+#paper "eq. (s=0), eq. (u's_ub)" exists_eta
+#paper "thm:existence (iii): the fixed point satisfies Euler and transversality and is optimal" eulerEq_of_fixed transversality_of_fixed thm_existence_iii
+#paper "lem:cC0 (saving is increasing in wealth)" T_saving_mono
+#paper "prop:monotonew (consumption and saving increase in wealth)" prop_monotonew
+#paper "prop:monotone_Yv (comparative statics in income and wealth utility)" prop_monotone_Yv
+#paper "prop:binding (borrowing constraint binds iff)" binding_iff prop_binding

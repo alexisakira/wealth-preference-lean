@@ -1,1 +1,9 @@
-import WealthPreference.Basic
+import WealthPreference.Spectral
+import WealthPreference.Model
+import WealthPreference.Operator
+import WealthPreference.Existence
+import WealthPreference.Paths
+import WealthPreference.Optimality
+import WealthPreference.Transversality
+import WealthPreference.Properties
+import WealthPreference.Lphi
